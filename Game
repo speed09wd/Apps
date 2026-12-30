@@ -1,0 +1,271 @@
+// App.js
+import React, { useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  TouchableOpacity, 
+  TextInput,
+  FlatList,
+  Alert,
+  Platform,
+  SafeAreaView 
+} from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+
+const Stack = createStackNavigator();
+
+// Schermata principale con lista degli impegni
+const HomeScreen = ({ navigation }) => {
+  const [tasks, setTasks] = useState([]);
+
+  const deleteTask = (id) => {
+    setTasks(tasks.filter(task => task.id !== id));
+  };
+
+  const renderTask = ({ item }) => (
+    <View style={styles.taskItem}>
+      <View style={styles.taskInfo}>
+        <Text style={styles.taskTitle}>{item.title}</Text>
+        <Text style={styles.taskDate}>
+          {new Date(item.date).toLocaleDateString()}
+        </Text>
+        <Text style={styles.taskType}>{item.type}</Text>
+      </View>
+      <TouchableOpacity 
+        style={styles.deleteButton}
+        onPress={() => deleteTask(item.id)}
+      >
+        <Text style={styles.deleteButtonText}>X</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <TouchableOpacity 
+        style={styles.addButton}
+        onPress={() => navigation.navigate('AddTask', { setTasks })}
+      >
+        <Text style={styles.addButtonText}>+ Aggiungi Impegno</Text>
+      </TouchableOpacity>
+
+      <FlatList
+        data={tasks}
+        renderItem={renderTask}
+        keyExtractor={item => item.id}
+        style={styles.taskList}
+      />
+    </SafeAreaView>
+  );
+};
+
+// Schermata per aggiungere un nuovo impegno
+const AddTaskScreen = ({ route, navigation }) => {
+  const { setTasks } = route.params;
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState(new Date());
+  const [type, setType] = useState('compito');
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  const taskTypes = ['compito', 'verifica', 'esame', 'lezione'];
+
+  const handleSubmit = () => {
+    if (!title.trim()) {
+      Alert.alert('Errore', 'Inserisci un titolo');
+      return;
+    }
+
+    const newTask = {
+      id: Date.now().toString(),
+      title,
+      date,
+      type,
+    };
+
+    setTasks(prevTasks => [...prevTasks, newTask]);
+    navigation.goBack();
+  };
+
+  return (
+    <View style={styles.container}>
+      <TextInput
+        style={styles.input}
+        placeholder="Titolo"
+        value={title}
+        onChangeText={setTitle}
+      />
+
+      <TouchableOpacity 
+        style={styles.dateButton}
+        onPress={() => setShowDatePicker(true)}
+      >
+        <Text>Data: {date.toLocaleDateString()}</Text>
+      </TouchableOpacity>
+
+      {showDatePicker && (
+        <DateTimePicker
+          value={date}
+          mode="date"
+          display="default"
+          onChange={(event, selectedDate) => {
+            setShowDatePicker(Platform.OS === 'ios');
+            if (selectedDate) {
+              setDate(selectedDate);
+            }
+          }}
+        />
+      )}
+
+      <View style={styles.typeContainer}>
+        {taskTypes.map((t) => (
+          <TouchableOpacity
+            key={t}
+            style={[
+              styles.typeButton,
+              type === t && styles.selectedTypeButton
+            ]}
+            onPress={() => setType(t)}
+          >
+            <Text style={[
+              styles.typeButtonText,
+              type === t && styles.selectedTypeButtonText
+            ]}>
+              {t.charAt(0).toUpperCase() + t.slice(1)}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <TouchableOpacity 
+        style={styles.submitButton}
+        onPress={handleSubmit}
+      >
+        <Text style={styles.submitButtonText}>Salva</Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+// Componente principale dell'app
+export default function App() {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen 
+          name="Home" 
+          component={HomeScreen}
+          options={{ title: "I miei Impegni" }}
+        />
+        <Stack.Screen 
+          name="AddTask" 
+          component={AddTaskScreen}
+          options={{ title: "Nuovo Impegno" }}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+    padding: 15,
+  },
+  addButton: {
+    backgroundColor: '#007AFF',
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 15,
+  },
+  addButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  taskList: {
+    flex: 1,
+  },
+  taskItem: {
+    flexDirection: 'row',
+    padding: 15,
+    backgroundColor: '#f8f8f8',
+    borderRadius: 10,
+    marginBottom: 10,
+    alignItems: 'center',
+  },
+  taskInfo: {
+    flex: 1,
+  },
+  taskTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  taskDate: {
+    color: '#666',
+    marginBottom: 3,
+  },
+  taskType: {
+    color: '#007AFF',
+    fontWeight: '500',
+  },
+  deleteButton: {
+    padding: 10,
+  },
+  deleteButtonText: {
+    color: '#FF3B30',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    padding: 15,
+    borderRadius: 10,
+    marginBottom: 15,
+  },
+  dateButton: {
+    padding: 15,
+    backgroundColor: '#f8f8f8',
+    borderRadius: 10,
+    marginBottom: 15,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 15,
+    gap: 10,
+  },
+  typeButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 20,
+    backgroundColor: '#f8f8f8',
+    marginRight: 10,
+  },
+  selectedTypeButton: {
+    backgroundColor: '#007AFF',
+  },
+  typeButtonText: {
+    color: '#333',
+  },
+  selectedTypeButtonText: {
+    color: '#fff',
+  },
+  submitButton: {
+    backgroundColor: '#34C759',
+    padding: 15,
+    borderRadius: 10,
+  },
+  submitButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+});
